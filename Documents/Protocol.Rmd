@@ -1,5 +1,5 @@
 ---
-title: "| RESEARCH PROTOCOL\n| \n| Study Repo Template \n"
+title: "| RESEARCH PROTOCOL\n| \n| Kidney Recovery after Acute Kidney Injury: Continuing versus Stopping Renin–Angiotensin System Inhibitors at Hospital Discharge\n"
 fontsize: 12pt
 geometry: margin=1in
 output:
@@ -37,7 +37,6 @@ header-includes:
 - \usepackage{makecell}
 - \usepackage{caption}
 - \usepackage{rotating}
-- \usepackage{multirow}
 - \usepackage{mwe,tikz}
 - \usepackage[percent]{overpic}
 - \usepackage{enumitem}
@@ -49,17 +48,17 @@ longtable: yes
 mainfont: Arial
 bibliography: Protocol.bib
 params:
-  date: '28-Mar-2023'
-  version: 0.0.1
+  date: '18-Dec-2026'
+  version: 0.1.0
 subtitle: 'Version: `r params$version`'
 link-citations: yes
 csl: bmj.csl
 ---
 
 ```{r setup, include=FALSE}
-library(LegendT2dm)
-knitr::opts_chunk$set(echo = TRUE, warning=FALSE)
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
 options(kableExtra.latex.load_packages = FALSE)
+library(knitr)
 library(kableExtra)
 library(dplyr)
 options(knitr.kable.NA = "")
@@ -74,161 +73,618 @@ options(knitr.table.format = function() {
 })
 
 latex_table_font_size <- 8
+
+# Read a pipe-delimited table written inline in this document
+readTable <- function(text) {
+  utils::read.delim(text = text, sep = "|", strip.white = TRUE,
+                    check.names = FALSE, stringsAsFactors = FALSE,
+                    quote = "")
+}
+
+# Print a table consistently in HTML, PDF and Word output
+printTable <- function(df, caption = NULL, colNames = NA, label = NULL) {
+  tab <- kable(df, booktabs = TRUE, linesep = "", caption = caption,
+               col.names = colNames, label = label)
+  if (knitr::is_latex_output()) {
+    tab %>% kable_styling(latex_options = c("striped", "hold_position", "scale_down"),
+                          font_size = latex_table_font_size)
+  } else if (knitr::is_html_output()) {
+    tab %>% kable_styling(bootstrap_options = "striped")
+  } else {
+    tab
+  }
+}
+
+cohortJsonPath <- "../CohortDefinitions/1538_combined_study_population.json"
+cohortTextPath <- "../CohortDefinitions/1538_combined_study_population.md"
 ```
 
 # List of Abbreviations
 
-```{r abbreviations, echo=FALSE}
-abbreviations <- readr::read_delim(col_names = FALSE, delim = ";", trim_ws = TRUE, file = "
-  CDM; Common data model
+```{r abbreviations}
+abbreviations <- readTable("
+Abbreviation | Definition
+ACEi | Angiotensin-converting enzyme inhibitor
+ADQI | Acute Disease Quality Initiative
+AKD | Acute kidney disease
+AKI | Acute kidney injury
+ARB | Angiotensin II receptor blocker
+ARNI | Angiotensin receptor–neprilysin inhibitor (sacubitril/valsartan)
+ATLAS | OHDSI web application for cohort definition and analysis design
+CDM | Common Data Model
+CI | Confidence interval
+CKD | Chronic kidney disease
+EASE | Expected absolute systematic error
+eGFR | Estimated glomerular filtration rate
+EHR | Electronic health record
+ESKD | End-stage kidney disease
+HADES | Health Analytics Data-to-Evidence Suite (OHDSI R packages)
+HFrEF | Heart failure with reduced ejection fraction
+HR | Hazard ratio
+IRB | Institutional review board
+ITT | Intention to treat
+KDIGO | Kidney Disease: Improving Global Outcomes
+MAKE90 | Major adverse kidney events within 90 days
+MDRR | Minimum detectable relative risk
+MRA | Mineralocorticoid receptor antagonist
+OHDSI | Observational Health Data Sciences and Informatics
+OMOP | Observational Medical Outcomes Partnership
+OR | Odds ratio
+PS | Propensity score
+RAS | Renin–angiotensin system
+RASi | Renin–angiotensin system inhibitor (ACEi or ARB in this protocol)
+SCr | Serum creatinine
+SDM | Standardized difference of the mean
+SGLT2i | Sodium–glucose cotransporter 2 inhibitor
+TAR | Time at risk
+UACR | Urine albumin-to-creatinine ratio
 ")
-
-tab <- kable(abbreviations, col.names = NULL, linesep = "", booktabs = TRUE)
-
-if (knitr::is_latex_output()) {
-  tab %>% kable_styling(latex_options = c("striped", "hold_position"), 
-                        font_size = latex_table_font_size)
-} else {
-  tab %>% kable_styling(bootstrap_options = "striped")
-}
+printTable(abbreviations)
 ```
 
 \clearpage
 
-# Responsible Parties
+# Responsible Parties {-}
 
-## Investigators
+## Investigators {-}
 
-```{r parties, echo=FALSE}
-parties <- readr::read_delim(col_names = TRUE, delim = ";", trim_ws = TRUE, file = "
-  Investigator; Institution/Affiliation
-  Joe Bruin *; Department of Biostatistics, University of California, Los Angeles, Los Angeles, CA, USA
+```{r parties}
+parties <- readTable("
+Investigator | Role | Institution/Affiliation
+Andrea Lin | Study team (Group 7) | Biomedical Informatics and Data Science, Johns Hopkins University School of Medicine, Baltimore, MD, USA
+Bowen Wang | Study team (Group 7) | Biomedical Informatics and Data Science, Johns Hopkins University School of Medicine, Baltimore, MD, USA
+Ziad Alahmadi | Clinical project contact (Nephrology) | Johns Hopkins University, Baltimore, MD, USA
+To be confirmed | Study lead | -
 ")
-
-tab <- kable(parties, booktabs = TRUE, linesep = "") %>%
-  column_spec(1, width = "10em") %>%
-  column_spec(2, width = "35em") %>%
-  footnote(general = "* Principal Investigator", general_title = "")
-
-if (knitr::is_latex_output()) {
-  tab %>% kable_styling(latex_options = c("striped", "hold_position"),
-                        font_size = latex_table_font_size)
-} else {
-  tab %>% kable_styling(bootstrap_options = "striped")
-}
+printTable(parties)
 ```
 
-## Disclosures
+## Disclosures {-}
 
-This study is undertaken within Observational Health Data Sciences and Informatics (OHDSI), an open collaboration.
-**JB** is a fictional character.
+This study is undertaken within Observational Health Data Sciences and Informatics (OHDSI), an open collaboration [@Hripcsak2015]. It was developed as a network study protocol for a Johns Hopkins University health informatics course. The investigators report no conflicts of interest related to this protocol.
 
 \clearpage
 
 # Abstract
 
-**Background and Significance**: 
+**Background and Significance**: Acute kidney injury (AKI) is common in hospitalized adults and is followed by higher risks of chronic kidney disease, kidney failure and death [@Chawla2017; @Coca2012]. Angiotensin-converting enzyme inhibitors (ACEi) and angiotensin II receptor blockers (ARB) are usually held during AKI. Many patients with a strong indication for these drugs, such as heart failure with reduced ejection fraction (HFrEF) or albuminuric chronic kidney disease (CKD), leave hospital without them. Observational studies suggest that use after AKI is associated with lower mortality, without a clear increase in recurrent AKI [@Brar2018; @Bidulka2020; @Hsu2020; @Brar2021; @Murphy2023; @Chen2024]. Few studies have measured early kidney recovery as the primary outcome, and no randomized trial has tested continuation at discharge.
 
-**Study Aims**: 
+**Study Aims**: To estimate, among adults hospitalized with AKI who previously used an ACEi or ARB and have a documented indication, the association between continuing or resuming the drug at discharge, compared with stopping or withholding it, and kidney recovery within 90 days. Secondary aims are to estimate associations with worsening kidney function, hyperkalemia, heart failure hospitalization and death, and to describe post-discharge restart patterns.
 
-**Study Description**: 
+**Study Description**:
 
-* **Population**: 
+* **Population**: Adults (≥18 years) discharged alive from a hospitalization with AKI, who had ACEi or ARB exposure overlapping admission and a documented indication (HFrEF, or CKD with albuminuria), and who were not receiving maintenance dialysis.
 
-* **Comparators**:
-  
-* **Outcomes**:
-  
-* **Design**: 
+* **Comparators**: Target: ACEi or ARB continued or resumed at discharge. Comparator: ACEi or ARB stopped or withheld at discharge.
 
-* **Timeframe**: 
+* **Outcomes**: Primary: kidney recovery by day 90, defined as a serum creatinine (SCr) below 1.5 times the pre-admission baseline in the day 60–120 window, in a patient who is alive and dialysis-free. Secondary: major adverse kidney events within 90 days (MAKE90), recurrent hospitalized AKI, new dialysis or ESKD, hyperkalemia, heart failure hospitalization and all-cause death.
+
+* **Design**: Retrospective comparative cohort study that emulates a target trial of two treatment strategies at discharge [@Hernan2016]. It uses large-scale propensity score adjustment, negative control outcomes for empirical calibration, and meta-analysis across a network of OMOP CDM databases [@Schuemie2020legend].
+
+* **Timeframe**: Index hospitalizations with discharge from 1 October 2015 (after the US transition to ICD-10-CM) to the latest available data at each site, with 90 days of follow-up after discharge.
 
 \clearpage
 
 # Amendments and Updates
 
-```{r amendments, echo=FALSE}
-amendments <- readr::read_delim(col_names = TRUE, delim = ";", trim_ws = TRUE, file = "
-  Number; Date; Section of study protocol; Amendment or update; Reason
+```{r amendments}
+amendments <- readTable("
+Number | Date | Section of study protocol | Amendment or update | Reason
+1 | 18-Nov-2026 | Research question, Exposures | Amendment | After review with the clinical project contact, the question changed from the timing of restart within 30 days (early vs deferred) among patients whose ACEi/ARB was still held at discharge, to continuing or resuming vs stopping or withholding at discharge among prior users with a documented indication.
+2 | 18-Dec-2026 | All | Update | First complete protocol draft (version 0.1.0).
 ")
-
-tab <- kable(amendments, booktabs = TRUE, linesep = "")
-
-if (knitr::is_latex_output()) {
-  tab %>% kable_styling(latex_options = c("striped", "hold_position"), font_size = latex_table_font_size)
-} else {
-  tab %>% kable_styling(bootstrap_options = "striped")
-}
+printTable(amendments)
 ```
 
 # Milestones
 
-```{r dates, echo=FALSE}
-dates <- readr::read_delim(col_names = TRUE, delim = ";", trim_ws = TRUE, file = "
-  Milestone; Planned / actual date
+```{r dates}
+dates <- readTable("
+Milestone | Planned / actual date
+Study question defined with clinical project contact | Oct-2026 / Oct-2026
+Revised comparison (continue vs stop at discharge) | 18-Nov-2026 / 18-Nov-2026
+Initial ATLAS phenotypes (1538–1543) and feasibility count | Nov-2026 / Nov-2026
+Protocol version 0.1.0 | Dec-2026 / 18-Dec-2026
+Finalize exposure (1543) and outcome (1542) definitions | Feb-2027
+CohortDiagnostics at JHM and first network sites | Mar-2027
+Study package (Strategus) released on GitHub | Apr-2027
+Network execution and result submission | May–Jun-2027
+Results explorer (Shiny) and manuscript | Q3-2027
 ")
-
-tab <- kable(dates, booktabs = TRUE, linesep = "")
-
-if (knitr::is_latex_output()) {
-  tab %>% kable_styling(latex_options = c("striped", "hold_position"), font_size = latex_table_font_size)
-} else {
-  tab %>% kable_styling(bootstrap_options = "striped")
-}
+printTable(dates)
 ```
 
 # Rationale and Background
 
+**AKI and its after-effects.** KDIGO defines AKI by an increase in SCr of at least 0.3 mg/dL within 48 hours, an increase to at least 1.5 times baseline within 7 days, or reduced urine output [@KDIGO2012]. The period of 7 to 90 days after an AKI episode, during which kidney dysfunction may persist, is called acute kidney disease (AKD). Recovery during this window is a recognized prognostic milestone [@Chawla2017]. Patients who survive AKI are at higher risk of incident and progressive CKD, kidney failure and death [@Coca2012]. How medications are managed at discharge is one of the few factors clinicians can change during this period.
+
+**Why ACEi and ARB are stopped.** ACEi and ARB reduce glomerular filtration pressure and can raise SCr and potassium, especially when patients are volume-depleted or hypotensive. They are therefore commonly held during AKI. The decision to restart is often deferred, and in practice many previous users are not restarted. In English primary care, over half of patients with recent ACEi/ARB use had no prescription within 30 days of AKI discharge, and in a Swedish cohort the proportion was higher [@Bidulka2020].
+
+**Why stopping may cause harm.** For patients with HFrEF, ACEi and ARB are guideline-directed therapy that reduces hospitalization and death [@Heidenreich2022]. For patients with CKD and albuminuria, they are recommended to slow kidney disease progression [@KDIGO2024CKD]. In advanced CKD, a randomized trial found that stopping RAS inhibitors did not improve the long-term rate of eGFR decline [@Bhandari2022]. Stopping these drugs after AKI therefore removes a known benefit in exchange for an uncertain short-term kidney safety gain.
+
+**Existing evidence and gaps.**
+
+- In an Alberta cohort of 46,253 adults with AKI, ACEi/ARB use within 6 months after discharge was associated with lower 2-year mortality but a higher risk of hospitalization for a renal cause [@Brar2018].
+- In a cohort without prior use or heart failure, new ACEi/ARB use after AKI was not associated with more recurrent AKI [@Hsu2020]. The prospective ASSESS-AKI study reported similar findings [@Brar2021].
+- English and Swedish cohorts found that continuing previous users after AKI did not increase heart failure or recurrent AKI admissions compared with stopping [@Bidulka2020].
+- In US veterans with diabetes and proteinuria, ACEi/ARB use after AKI was associated with lower mortality regardless of recovery, with stronger associations for earlier use [@Murphy2023].
+- A Taiwanese target trial emulation found that earlier resumption was associated with lower mortality and fewer adverse cardiovascular and kidney events [@Chen2024].
+
+These studies focus mainly on mortality, long-term kidney failure and recurrent AKI. They use single data sources, varied definitions of the exposure window, and inconsistent approaches to baseline SCr [@Siew2012]. The early kidney question that drives the bedside decision has not been studied directly in a multi-database network with a prespecified, reproducible design: does continuing a RAS inhibitor at discharge delay or prevent recovery?
+
+**Contribution of this study.** The OHDSI network allows the same design to be applied across many electronic health record (EHR) databases mapped to the OMOP CDM. Results can then be pooled, with systematic error assessed through negative control outcomes and empirical calibration [@OHDSI2019; @Schuemie2018pnas; @Schuemie2018-zi]. The study restricts to patients with a documented indication, for whom the decision matters most. The goal is evidence that nephrologists, hospitalists and cardiologists can use when deciding whether to send a patient home on an ACEi or ARB.
+
 # Study Objectives
+
+## Primary Hypotheses
+
+Among adults discharged after AKI who used an ACEi or ARB before admission and have a documented indication, continuing or resuming ACEi/ARB at discharge is **not associated** with a different probability of kidney recovery by day 90 compared with stopping or withholding it (null hypothesis H~0~: OR = 1).
+
+## Secondary Hypotheses
+
+1. Continuing or resuming at discharge is not associated with a higher risk of MAKE90, recurrent hospitalized AKI, or new dialysis or ESKD within 90 days.
+2. Continuing or resuming at discharge is associated with a higher risk of hyperkalemia within 90 days.
+3. Continuing or resuming at discharge is associated with a lower risk of heart failure hospitalization and all-cause death within 90 days, particularly among patients with HFrEF.
+4. Associations do not differ by drug class (ACEi vs ARB), indication (HFrEF vs albuminuric CKD), AKI severity or baseline eGFR.
+
+## Primary Objectives
+
+To estimate the association between continuing or resuming versus stopping or withholding ACEi/ARB at hospital discharge and kidney recovery by day 90. Estimates are calibrated odds ratios from each database and pooled across the network.
+
+## Secondary Objectives
+
+1. To estimate associations with MAKE90, recurrent hospitalized AKI, new dialysis or ESKD, hyperkalemia, heart failure hospitalization and all-cause death within 90 days. These are reported as calibrated hazard ratios, or odds ratios for MAKE90.
+2. To estimate these associations within subgroups defined by drug class, indication, KDIGO AKI stage and baseline eGFR category.
+3. **Characterization:** to describe which ACEi/ARB agents are used before admission and at discharge, and which agents are restarted (and in what sequence) within 30 days of discharge among patients stopped at discharge.
+4. **Data completeness:** to describe how often discharge medication records, baseline SCr and follow-up SCr are available, so that outcome ascertainment and selection bias can be assessed in each database.
 
 # Research Methods
 
 ## Study Design
 
-This study uses `CohortMethod` [@Schuemie2020-fa].
+This is a retrospective, comparative cohort study of prevalent ACEi/ARB users. It is designed as an emulation of a pragmatic target trial in which, at discharge, patients would be randomized to either continue or resume their ACEi/ARB, or to stop or withhold it [@Hernan2016]. Table \@ref(tab:targetTrial) lists the target trial components and how each is emulated.
 
-## Data Sources
+```{r targetTrial}
+targetTrial <- readTable("
+Component | Target trial | Emulation in OMOP CDM data
+Eligibility | Adults discharged alive after AKI, with prior ACEi/ARB use and a documented indication, not on maintenance dialysis | Cohort 1538 rules plus additional exclusions (Study Population)
+Treatment strategies | Continue or resume ACEi/ARB at discharge, versus stop or withhold ACEi/ARB at discharge | Discharge medication or post-discharge prescription or dispensing records within the assignment window (Exposures)
+Assignment | Randomized at discharge | Non-random; confounding addressed with large-scale propensity scores
+Time zero | Hospital discharge | Discharge date (visit end date) of the index AKI hospitalization
+Outcomes | Kidney recovery by day 90; secondary safety and effectiveness outcomes | SCr-based and code-based outcome definitions (Outcomes)
+Follow-up | 90 days after discharge | Day 1 to day 90 after discharge (day 15 to day 90 for grace-period analyses)
+Causal contrast | Intention-to-treat | Intention-to-treat (primary), on-treatment (sensitivity)
+Analysis | Comparison of outcome risks | PS-matched logistic and Cox models, empirical calibration, meta-analysis
+")
+printTable(targetTrial, caption = "Target trial specification and its emulation.")
+```
 
-## Study Population
+The index date (time zero) is the hospital discharge date. The current ATLAS drafts enter at admission. Before execution they will be re-anchored to the visit end date, using the same inclusion rules (Section \@ref(study-population)). Figure \@ref(fig:schematic) shows the time windows used relative to admission and discharge.
 
-## Exposure Comparators
+```{r schematic, fig.cap="Study schematic. Day 0 is the discharge date; the hospitalization is drawn with an illustrative 30-day length and the pre-admission period is compressed.", fig.width=10, fig.height=4.2}
+tx <- function(d) ifelse(d < -30, -60 + (d + 30) * (40 / 335), 2 * d)
+op <- par(mar = c(3.2, 0.5, 0.5, 0.5))
+plot(NA, xlim = c(-345, 245), ylim = c(0, 7.2), axes = FALSE, xlab = "", ylab = "")
+ticks <- c(-365, -30, 0, 14, 30, 60, 90, 120)
+axis(1, at = tx(ticks), labels = c("-365", "Adm.", "0", "14", "30", "60", "90", "120"), cex.axis = 0.75)
+mtext("Days relative to hospital discharge", side = 1, line = 2.1, cex = 0.8, adj = 0.75)
+abline(v = tx(0), lty = 2, col = "grey40")
+bars <- data.frame(
+  y     = c(6.5, 5.5, 4.5, 3.5, 2.5, 1.5, 0.5),
+  start = c(-365, -365, -30, -1, 1, 60, 1),
+  end   = c(-37, -30, 0, 14, 90, 120, 30),
+  col   = c("#9ecae1", "#c6dbef", "#fdae6b", "#a1d99b", "#bcbddc", "#fc9272", "#d9d9d9"),
+  label = c("Baseline SCr: outpatient value 7-365 days before admission",
+            "Covariates; ACEi/ARB use overlapping admission",
+            "Index AKI hospitalization (AKI, indication, alive at discharge)",
+            "Treatment assignment: day -1 to 0 (grace period to 14 or 30)",
+            "Time at risk, secondary outcomes (ITT): days 1-90",
+            "Primary outcome: SCr closest to day 90 (days 60-120)",
+            "Restart characterization among stopped: days 1-30"),
+  stringsAsFactors = FALSE
+)
+for (i in seq_len(nrow(bars))) {
+  rect(tx(bars$start[i]), bars$y[i] - 0.35, tx(bars$end[i]), bars$y[i] + 0.35,
+       col = bars$col[i], border = NA)
+  text(-345, bars$y[i], bars$label[i], adj = 0, cex = 0.8)
+}
+par(op)
+```
 
-## Outcomes {#outcomes}
+Analyses will be specified in ATLAS and R and executed with HADES packages orchestrated by Strategus. These are CohortGenerator, CohortDiagnostics, FeatureExtraction, CohortMethod, Characterization, EmpiricalCalibration and EvidenceSynthesis [@Schuemie2020-fa; @OHDSI2019]. Each site will run the same package and share only aggregate results.
 
-## Analysis
+## Data Source(s)
 
-# Sample Size and Study Power {#sample-size}
+The study is designed for EHR-derived databases converted to the OMOP CDM (version 5.3 or later). The outcomes require laboratory values, so a database is eligible only if it has all of the following:
 
-# Strengths and Limitations {#strengths-limitations}
+- inpatient visits with admission and discharge dates;
+- ACEi/ARB records that distinguish outpatient prescriptions or dispensings from inpatient administrations (ideally including discharge prescriptions);
+- SCr results with units in the MEASUREMENT table, before admission and after discharge;
+- at least 365 days of observation before admission for most patients.
+
+Administrative claims databases usually lack SCr values. They will be considered only for the secondary code-based outcomes, if at all.
+
+```{r dataSources}
+dataSources <- readTable("
+Data source | Country | Type | Status | Notes
+Johns Hopkins Medicine OMOP CDM (JHM_OMOP_NoId, course environment) | USA | EHR (inpatient and outpatient) | Phenotype development and feasibility | De-identified research instance; 6,050 persons in draft cohort 1538 (exploratory count)
+Additional OHDSI network EHR databases | To be confirmed | EHR with laboratory data | Recruitment not yet open | Sites will be recruited through OHDSI community calls and forums once the study package is released
+")
+printTable(dataSources, caption = "Data sources.")
+```
+
+Each site will run the Data Quality Dashboard and Achilles before execution. Sites will report their CDM and vocabulary versions and whether discharge medication records are present.
+
+## Study population {#study-population}
+
+The study population is defined in ATLAS cohort 1538 (exported JSON in `CohortDefinitions/`). Rules marked *planned* are not yet in the ATLAS draft and will be added before execution.
+
+```{r population}
+population <- readTable("
+# | Criterion | Definition | Status
+1 | Index hospitalization | Inpatient visit (Inpatient Visit concept and descendants). Index date = discharge date | In 1538 (entry currently at admission; re-anchoring planned)
+2 | AKI during the hospitalization | At least one condition occurrence of Acute kidney injury (SNOMED 197320 and descendants) during the visit. Concept selection informed by OHDSI Phenotype Library cohort 269 | In 1538
+3 | First qualifying hospitalization | Earliest qualifying hospitalization per person | In 1538
+4 | Age | 18 years or older at admission | In 1538
+5 | Prior observation | At least 365 days of continuous observation before admission | Planned
+6 | Preadmission ACEi/ARB use | ACEi (10 ingredients) or ARB (8 ingredients) exposure that starts before admission and ends on or after the admission date. Includes all strengths, brands and combination products, so sacubitril/valsartan is captured through valsartan | In 1538
+7 | Documented indication | HFrEF or systolic heart failure recorded any time up to discharge; OR CKD recorded before admission AND albuminuria recorded before admission | In 1538 (albuminuria by diagnosis code)
+7b | Albuminuria by laboratory value | UACR ≥ 30 mg/g in the 365 days before admission, as an alternative to an albuminuria diagnosis code | Planned
+8 | No maintenance dialysis | No record of dependence on renal dialysis in the 365 days before admission | In 1538
+8b | Expanded kidney failure exclusion | No outpatient dialysis procedures, ESKD diagnosis or kidney transplant status any time before admission | Planned
+9 | Alive at discharge | No death on or before the discharge date | In 1538
+10 | No dialysis at discharge | No dialysis procedure in the last 3 days of the hospitalization | Planned
+11 | Baseline SCr available (primary outcome analyses only) | At least one outpatient SCr 7–365 days before admission | Planned
+")
+printTable(population, caption = "Eligibility criteria for the study population.")
+```
+
+**Feasibility.** In the course JHM database, draft cohort 1538 included 6,050 persons. This count does not yet apply criteria 5, 7b, 8b, 10 or 11 and is not a validated study size. The albuminuria diagnosis concept set returned no records in this source, so the CKD pathway currently contributes few patients. This is why criterion 7b is planned.
+
+## Exposures
+
+Treatment status is assigned at discharge, using ACEi/ARB records from the same concept sets used for preadmission use.
+
+```{r exposures}
+exposures <- readTable("
+Cohort | Definition | Assignment window
+Target: continued or resumed | At least one ACEi or ARB record with start date in the assignment window, from an outpatient prescription, discharge prescription or pharmacy dispensing. Inpatient administration records alone do not count | Primary: day -1 to day 0 relative to discharge
+Comparator: stopped or withheld | No qualifying ACEi or ARB record in the assignment window | Same window as the target
+Unclear status (excluded) | Database lacks drug type information that separates inpatient administration from outpatient or discharge prescribing for the patient's records | Not applicable
+")
+printTable(exposures, caption = "Target and comparator definitions (ATLAS draft 1543).")
+```
+
+- **Discharge medication data.** Discharge prescriptions are recorded differently across databases. Each site will therefore report the distribution of `drug_type_concept_id` for ACEi/ARB records around discharge during feasibility.
+- **Grace-period definition.** If a database has no identifiable discharge prescriptions, treatment status will be assigned using a grace period: any prescription or dispensing within 14 days of discharge, or 30 days in a sensitivity analysis matching prior work [@Bidulka2020]. To avoid immortal time bias, follow-up for grace-period analyses starts at the end of the grace period (a landmark design). Patients with an outcome, death or loss to follow-up during the grace period are excluded from both groups.
+- **Agent switching.** A patient who switches agent or class (for example from an ACEi to an ARB) at discharge is classified as continued.
+- **ARNI.** Continuation through sacubitril/valsartan is captured because these products are descendants of valsartan. The clinical project contact will confirm whether ARNI and other RAS-acting classes (aliskiren, MRAs) should be added. MRAs will otherwise be included as covariates.
+
+## Outcomes
+
+**Baseline SCr.** The baseline is the most recent outpatient SCr measured 7–365 days before admission. If there are several values, the median of those within 7–365 days is used in a sensitivity analysis [@Siew2012]. SCr values reported in µmol/L are converted to mg/dL by dividing by 88.4. Values outside 0.2–20 mg/dL are treated as implausible and excluded. eGFR is calculated with the 2021 race-free CKD-EPI creatinine equation [@Inker2021].
+
+**Outcome cohorts.** ATLAS cannot compare a measurement with a person-specific baseline. Outcome cohorts based on SCr ratios will therefore be generated by parameterized SQL in the study package. Outcomes based only on codes will be defined in ATLAS.
+
+```{r outcomes}
+outcomes <- readTable("
+Outcome | Type | Definition | Window
+Kidney recovery (primary) | Binary | Alive, dialysis-free, and SCr closest to day 90 is below 1.5 × baseline, consistent with no longer meeting the KDIGO relative SCr criterion and with the ADQI recovery framework | SCr in days 60–120 after discharge
+Persistent dysfunction | Binary (complement of recovery among those assessed) | SCr closest to day 90 ≥ 1.5 × baseline, without dialysis | Days 60–120
+MAKE90 | Binary composite | Death, new dialysis, or persistent dysfunction by day 90 | Days 1–120
+Recurrent hospitalized AKI | Time to event | New inpatient visit with an AKI diagnosis code, or an inpatient SCr ≥ 1.5 × baseline | Days 1–90
+New dialysis or ESKD | Time to event | Dialysis procedure or ESKD diagnosis code after discharge | Days 1–90
+Hyperkalemia | Time to event | Serum potassium > 5.5 mmol/L or hyperkalemia diagnosis | Days 1–90
+Heart failure hospitalization | Time to event | Inpatient visit with a primary or any heart failure diagnosis | Days 1–90
+All-cause death | Time to event | Death record | Days 1–90
+")
+printTable(outcomes, caption = "Primary and secondary outcomes.")
+```
+
+**Missing follow-up SCr and death.** Some patients will have no SCr in the day 60–120 window, and whether a test is done depends on clinical status, so this is not random. These patients are classified as *unascertained* and reported separately by treatment group.
+
+- The **primary analysis** of recovery includes patients who are alive at day 90 and have an SCr in the window, or who reached dialysis (counted as not recovered).
+- Death before day 90 is a competing event and is analyzed through MAKE90 and the all-cause death outcome.
+- **Sensitivity analyses** will (a) weight by the inverse probability of having a follow-up SCr, estimated from baseline covariates and treatment, and (b) treat unascertained patients as not recovered and, separately, as recovered (bounding analyses).
+
+## Covariates
+
+**Large-scale covariates.** Baseline covariates for the propensity score model are constructed with FeatureExtraction [@Tian2018]. They include:
+
+- age group, sex, index year and month;
+- all condition, drug ingredient, procedure and measurement concepts, plus condition and drug groups, in the 365 days and 30 days before admission;
+- conditions, drugs and procedures recorded during the index hospitalization;
+- Charlson, DCSI and CHADS2-VASc comorbidity indices.
+
+ACEi and ARB ingredient concepts and their descendants are excluded from the propensity score model because they define the exposure.
+
+**Prespecified clinical covariates.** The following are added as custom covariates because they are likely to drive both the discharge decision and kidney outcomes:
+
+```{r covariates}
+covariates <- readTable("
+Domain | Covariate
+AKI severity | Peak in-hospital SCr / baseline SCr ratio (KDIGO stage 1, 2, 3); dialysis during the stay; ICU stay
+Kidney function at discharge | Last in-hospital SCr and ratio to baseline; baseline eGFR category (≥60, 45–59, 30–44, 15–29)
+Electrolytes and hemodynamics | Last in-hospital potassium (≤5.0, 5.1–5.5, >5.5 mmol/L); hypotension or shock during the stay
+Indication | HFrEF pathway vs CKD with albuminuria pathway vs both
+Concomitant medications at discharge | Loop and thiazide diuretics, MRAs, SGLT2 inhibitors, beta-blockers, NSAIDs, potassium binders
+AKI context | Sepsis, cardiac surgery, iodinated contrast exposure, heart failure decompensation during the stay
+Hospitalization | Length of stay; discharge to a skilled nursing facility
+")
+printTable(covariates, caption = "Prespecified clinical covariates.")
+```
+
+These covariates and the concept sets used to build them will be added to the study package and listed in the final protocol version.
+
+# Data Analysis Plan
+
+## Calculation of time-at-risk
+
+- **Primary binary outcome (recovery).** The outcome is assessed in a fixed window: the SCr closest to day 90 within days 60–120 after discharge. Patients are classified by their treatment strategy at discharge, regardless of later changes (intention to treat).
+- **Secondary time-to-event outcomes.** Time at risk starts on day 1 after discharge and ends at the earliest of: the outcome, day 90, death, or the end of observation.
+- **Grace-period analyses.** Time at risk starts on the day after the grace period ends (day 15 or day 31).
+- **On-treatment sensitivity analysis.** Follow-up is additionally censored at the end of continuous ACEi/ARB exposure for the target group (allowing a 30-day gap between exposures), and at the first ACEi/ARB prescription or dispensing for the comparator group.
+
+## Model Specification
+
+- **Propensity score model.** For each database, a propensity score is fitted by L1-regularized logistic regression with the large-scale and prespecified covariates. The regularization hyperparameter is chosen by 10-fold cross-validation (Cyclops via CohortMethod) [@Tian2018; @Schuemie2020-fa].
+- **Matching (primary).** Patients are matched 1:1 on the logit of the propensity score, with a caliper of 0.2 standard deviations.
+- **Stratification (sensitivity).** Patients are divided into 5 propensity score strata instead of matching.
+- **Binary outcomes** (recovery, MAKE90) are analyzed with conditional logistic regression on the matched sets, giving an odds ratio (OR).
+- **Time-to-event outcomes** are analyzed with Cox proportional hazards models stratified by matched set, giving a hazard ratio (HR). Death is treated as a competing event: cause-specific hazards are estimated, and cumulative incidence is shown in plots.
+- **Covariates in outcome models.** The treatment indicator is the only covariate. Confounding is addressed in the design through matching and stratification.
+
+## Pooling effect estimates across databases
+
+Estimates from databases that pass all diagnostics (Study Diagnostics) are combined with Bayesian random-effects meta-analysis in EvidenceSynthesis. This method uses non-normal approximations of each site's likelihood, which keeps estimates valid when some sites have small or zero event counts [@Schuemie2022]. Heterogeneity is summarized by the between-database standard deviation (τ). Calibrated and uncalibrated pooled estimates will both be reported.
+
+## Analyses to perform
+
+```{r analyses}
+analyses <- readTable("
+Analysis | Description | Purpose
+A1 (primary) | Discharge window day -1 to 0; 1:1 PS matching; ITT; baseline = most recent value; recovery threshold < 1.5 × baseline | Primary estimate
+A2 | As A1 with PS stratification (5 strata) | Sensitivity to adjustment method
+A3 | Grace period 14 days with landmark at day 15 | Databases without discharge prescription records
+A4 | Grace period 30 days with landmark at day 31 | Comparability with earlier studies
+A5 | Stricter recovery thresholds (≤ 1.25 × and ≤ 1.10 × baseline) | Sensitivity to the recovery definition
+A6 | Baseline = median of SCr values 7–365 days before admission | Sensitivity to the baseline definition
+A7 | Inverse probability of follow-up SCr weighting; bounding analyses for unascertained recovery | Missing outcome data
+A8 | On-treatment time at risk | Effect of adherence after discharge
+A9 | AKI confirmed by SCr (KDIGO criterion within the stay) in addition to diagnosis code | Sensitivity to AKI phenotype misclassification
+S1–S4 | Subgroups: ACEi vs ARB; HFrEF vs CKD pathway; KDIGO stage 1 vs 2–3; baseline eGFR ≥ 45 vs < 45 | Effect modification (descriptive)
+C1 | Characterization of agents before admission, at discharge, and restart sequence within 30 days among stopped patients (Characterization / TreatmentPatterns) | Secondary objective 3
+")
+printTable(analyses, caption = "Planned analyses.")
+```
+
+Each analysis is run for every outcome in the Outcomes table and for all negative control outcomes (Appendix). The study team will not see effect estimates for the outcomes of interest until the diagnostics in Section \@ref(study-diagnostics) have been reviewed (blinded diagnostics review).
+
+## Output
+
+For each database and analysis, the study package will produce:
+
+- attrition diagrams;
+- baseline characteristics of the target and comparator groups before and after propensity score adjustment;
+- propensity score and preference score distributions;
+- covariate balance plots;
+- the number of patients, outcomes and person-time per group;
+- Kaplan–Meier or cumulative incidence plots;
+- uncalibrated and calibrated effect estimates with 95% CIs and p-values;
+- negative control estimates with systematic error models;
+- MDRR.
+
+Results will be stored in the OHDSI results data model and shown in a Shiny results explorer. Counts below each site's minimum cell size (by default 5) will be suppressed.
+
+## Evidence Evaluation
+
+An estimate is reported as evidence only if its database passes all prespecified diagnostics (Study Diagnostics). For estimates that pass:
+
+- calibrated confidence intervals and p-values are the primary results;
+- the direction, magnitude and precision of the pooled estimate are interpreted together with heterogeneity across databases and agreement among sensitivity analyses;
+- a null pooled result for recovery with a narrow calibrated CI is interpreted as evidence against a meaningful harmful effect of continuation on early recovery, not as proof of equivalence.
+
+Results will be interpreted together with the clinical project contact before dissemination.
+
+# Study Diagnostics {#study-diagnostics}
+
+## Sample Size and Study Power
+
+Sample size is fixed by the available data, so power is described by the minimum detectable relative risk (MDRR) at α = 0.05 and 80% power. It is computed from the number of outcome events after matching. The MDRR will be reported for every database, analysis and outcome. Analyses with an MDRR above 10 fail diagnostics.
+
+Table \@ref(tab:mdrr) gives illustrative MDRRs for 1:1 matched groups. It uses the Schoenfeld approximation that CohortMethod applies, and shows how event counts translate into detectable effects.
+
+```{r mdrr}
+mdrr <- function(events, alpha = 0.05, power = 0.8, pA = 0.5) {
+  exp((qnorm(1 - alpha / 2) + qnorm(power)) / sqrt(pA * (1 - pA) * events))
+}
+ev <- c(25, 50, 100, 200, 400, 800)
+mdrrTable <- data.frame(`Total outcome events (both groups)` = ev,
+                        `MDRR (relative increase)` = sprintf("%.2f", mdrr(ev)),
+                        `Detectable protective ratio` = sprintf("%.2f", 1 / mdrr(ev)),
+                        check.names = FALSE)
+printTable(mdrrTable, caption = "Illustrative minimum detectable relative risk by number of outcome events (alpha = 0.05, power = 0.80, 1:1 matching).")
+```
+
+For example, if 2,000 patients were matched per group and 30% did not recover, there would be about 1,200 non-recovery events. Under this approximation, relative differences of about 18% in either direction would be detectable. Rarer secondary outcomes, such as new dialysis, will be less precise.
+
+## Cohort Comparability
+
+- **Equipoise.** The overlap of the preference score distributions [@Walker2013] must be adequate: at least 20% of patients in each database must have a preference score between 0.3 and 0.7.
+- **Covariate balance.** After propensity score adjustment, the absolute standardized difference of the mean (SDM) must be ≤ 0.1 for every covariate [@Austin2009]. Covariates with larger SDMs will be listed.
+- **Generalizability.** Characteristics of the matched population will be compared with the full target and comparator cohorts, so that differences in who is analyzed are visible.
+
+## Systematic Error Assessment
+
+- **Negative control outcomes.** Negative controls are outcomes believed not to be caused or prevented by continuing ACEi/ARB at discharge (Appendix). They are run through every analysis.
+- **Empirical calibration.** The distribution of negative control estimates is used to fit an empirical null distribution. P-values and confidence intervals are then calibrated [@Schuemie2018pnas; @Schuemie2018-zi]. The expected absolute systematic error (EASE) must be ≤ 0.25.
+- **Positive controls.** Synthetic positive controls (injected effects of 1.5, 2 and 4) may be added when event counts allow, to evaluate coverage of calibrated confidence intervals.
+- **Phenotype evaluation.** Cohorts are evaluated with CohortDiagnostics before analysis, covering incidence rates, index event breakdown, visit context, temporal characterization and overlap.
+- **Database exclusion.** A database that fails any diagnostic for a given analysis–outcome pair does not contribute that estimate to the meta-analysis. The failure is reported.
+
+# Strengths and Limitations of the Research Methods
+
+## Strengths
+
+- The design emulates a clinically relevant target trial with a clear time zero (discharge). This avoids immortal time bias in the primary analysis and handles it explicitly, with landmarks, in grace-period analyses.
+- The population is restricted to patients with a documented indication for ACEi/ARB, for whom the continuation decision has real clinical stakes.
+- Kidney recovery is defined from laboratory values relative to a prespecified baseline, consistent with KDIGO and ADQI concepts, rather than from diagnosis codes alone.
+- Large-scale propensity scores, prespecified diagnostics, negative control outcomes and empirical calibration reduce and quantify residual confounding and systematic error.
+- A standardized OMOP CDM analysis package and public protocol allow reproducible execution across a network of databases, with results shared transparently.
+
+## Limitations
+
+- **Exposure misclassification.** Discharge prescriptions are not consistently recorded across EHRs. Prescriptions do not guarantee that a drug was dispensed or taken. Medications filled outside the health system may be missed.
+- **Residual confounding by indication.** Clinicians stop ACEi/ARB in patients with hypotension, hyperkalemia or more severe AKI. Some of this information, such as volume status and clinical judgement, is not captured in structured data.
+- **Outcome ascertainment.** Follow-up SCr is measured at the clinician's discretion. Patients who are sicker, or who continue ACEi/ARB, may be tested more often. Missing follow-up SCr and death before day 90 are handled with sensitivity analyses but may still bias the recovery estimate.
+- **Baseline SCr.** Baseline SCr is unavailable for some patients. Restricting to patients with a baseline may reduce generalizability, and the choice of baseline definition affects AKI staging and recovery classification [@Siew2012].
+- **AKI phenotype.** AKI diagnosis codes have imperfect sensitivity [@Tomlinson2013]. Indication codes, especially albuminuria diagnoses, are under-recorded (no records were found in the course database). A laboratory-based alternative is planned.
+- **Short follow-up.** The 90-day window yields few events for negative control outcomes, which may limit empirical calibration.
+- **Generalizability.** EHR databases with linked laboratory data are concentrated in academic health systems, which may limit applicability to other settings.
 
 # Protection of Human Subjects
 
+This study uses previously collected, de-identified or limited data in OMOP CDM databases. There is no contact with patients and no intervention. At each site:
+
+- patient-level data remain behind the site's firewall;
+- the study package returns only aggregate statistics, with counts below a minimum cell size (default 5) suppressed;
+- local IRB review or exemption, and any data governance approvals, are obtained according to the site's requirements before execution.
+
+The Johns Hopkins course database (JHM_OMOP_NoId) is a de-identified research instance used for phenotype development only.
+
 # Management and Reporting of Adverse Events and Adverse Reactions
 
+This is a secondary analysis of existing data. According to applicable guidance for non-interventional studies, no expedited reporting of individual adverse events is required. Any safety findings, such as an association between continuation and hyperkalemia, will be reported only in aggregate in the study results.
+
 # Plans for Disseminating and Communicating Study Results
+
+- **Open materials.** The protocol, cohort definitions (ATLAS JSON), analysis code and study package will be publicly available in the study's GitHub repository in the OHDSI-JHU organization.
+- **Results explorer.** Aggregate results from all databases, including diagnostics, will be shown in an interactive Shiny application. This allows readers to see all results, not only those selected for publication.
+- **Scientific communication.** Results will be presented at OHDSI community calls and, if appropriate, at the OHDSI Global Symposium or a nephrology meeting. A manuscript will be submitted to a peer-reviewed journal regardless of the direction of the findings. Authorship will follow ICMJE criteria.
+- **Clinical audience.** A plain-language summary will be prepared with the clinical project contact for clinicians who manage patients after AKI.
+
+\clearpage
+
+# Appendix: Negative Controls {#negative-controls}
+
+Negative control outcomes were chosen as conditions that are unlikely to be caused or prevented by continuing versus stopping ACEi/ARB in the 90 days after discharge. They were also chosen to be recorded in EHR data with reasonable frequency. Known or plausible effects of RAS inhibition were excluded, including:
+
+- cough, angioedema, hypotension, syncope, falls and dizziness;
+- hyperkalemia, kidney outcomes and cardiovascular outcomes;
+- any condition plausibly linked to AKI severity or volume status.
+
+The final list will be mapped to standard SNOMED concepts in ATLAS, reviewed by the clinical project contact, and evaluated for adequate event counts. Candidates with fewer than 5 events in a database will not contribute to the empirical null distribution for that database.
+
+```{r negativeControls}
+negativeControls <- readTable("
+# | Candidate negative control outcome (condition)
+1 | Ingrowing nail
+2 | Onychomycosis
+3 | Tinea pedis
+4 | Viral warts
+5 | Seborrheic keratosis
+6 | Actinic keratosis
+7 | Lipoma
+8 | Epidermoid (sebaceous) cyst
+9 | Contact dermatitis
+10 | Otitis externa
+11 | Impacted cerumen
+12 | Hordeolum
+13 | Allergic rhinitis
+14 | Dental caries
+15 | Plantar fasciitis
+16 | Lateral epicondylitis
+17 | Ganglion cyst
+18 | Trigger finger
+19 | Dupuytren's contracture
+20 | Carpal tunnel syndrome
+21 | Rotator cuff syndrome
+22 | Ankle sprain
+23 | Bursitis
+24 | Pterygium
+25 | Presbyopia
+")
+printTable(negativeControls, caption = "Candidate negative control outcomes.")
+```
+
+# Appendix: Cohort Definitions {-}
+
+## Study population (ATLAS 1538) {-}
+
+The full computable definition is stored in `CohortDefinitions/1538_combined_study_population.json`. The human-readable description exported from ATLAS follows.
+
+```{r cohortText, results="asis"}
+if (file.exists(cohortTextPath)) {
+  txt <- readLines(cohortTextPath, warn = FALSE)
+  txt <- txt[!grepl("^# ATLAS 1538", txt)]
+  cut <- grep("^Appendix 1: Concept Set Definitions", txt)
+  if (length(cut) > 0) txt <- c(txt[seq_len(cut[1] - 1)], "```")
+  cat(txt, sep = "\n")
+} else {
+  cat("Cohort description file not found at", cohortTextPath)
+}
+```
+
+## Concept sets used in ATLAS 1538 {-}
+
+```{r conceptSets, results="asis"}
+if (file.exists(cohortJsonPath)) {
+  def <- jsonlite::fromJSON(cohortJsonPath, simplifyVector = FALSE)
+  for (k in seq_along(def$ConceptSets)) {
+    cs <- def$ConceptSets[[k]]
+    items <- cs$expression$items
+    df <- do.call(rbind, lapply(items, function(it) {
+      data.frame(`Concept ID` = it$concept$CONCEPT_ID,
+                 `Concept name` = it$concept$CONCEPT_NAME,
+                 Vocabulary = it$concept$VOCABULARY_ID,
+                 Excluded = ifelse(isTRUE(it$isExcluded), "Yes", "No"),
+                 Descendants = ifelse(isTRUE(it$includeDescendants), "Yes", "No"),
+                 check.names = FALSE)
+    }))
+    print(printTable(df, caption = cs$name, label = paste0("conceptSet", k)))
+    cat("\n\n")
+  }
+} else {
+  cat("Cohort JSON file not found at", cohortJsonPath)
+}
+```
+
+## Draft cohorts in development {-}
+
+```{r draftCohorts}
+draftCohorts <- readTable("
+ATLAS ID | Cohort | Status
+1539 | Adult AKI hospitalization (component phenotype) | Draft
+1540 | Preadmission ACEi or ARB use (component phenotype) | Draft
+1541 | Documented ACEi/ARB indication (component phenotype) | Draft
+1542 | Kidney recovery or worsening after AKI (outcome) | Draft: currently identifies SCr measurements; ratio-to-baseline logic to be implemented in study package SQL
+1543 | RAS inhibitor treatment at discharge (target and comparator) | Draft: continued/resumed vs stopped/withheld split pending confirmation of discharge medication data
+")
+printTable(draftCohorts)
+```
 
 \clearpage
 
 # References {-}
 
 <div id="refs"></div>
-
-\clearpage
-
-\centerline{\Huge Appendix}
-
-# (APPENDIX) Appendix {-}
-
-# Exposure Cohort Definitions
-
-```{r appendix,  echo=FALSE, results="asis", warning=FALSE, message=FALSE}
-source("https://raw.githubusercontent.com/ohdsi-studies/LegendT2dm/master/R/PrettyOutput.R")
-
-printCohortDefinitionFromNameAndJson(name = "Template Cohort (New-users of DDP4 inhibitors)",
-                                     json = SqlRender::readSql("templateCohort.json"),
-                                     withConcepts = TRUE)
-```
-
-# Outcome Cohort Definitions
-
-# Negative Control Concepts {#negative-controls}

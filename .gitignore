@@ -9,3 +9,7 @@ Documents/*.pdf
 Documents/*.tex
 Documents/*.log
 Documents/*.docx
+
+# Allow the rendered protocol to be committed for viewing on GitHub
+!docs/
+!docs/*.html
