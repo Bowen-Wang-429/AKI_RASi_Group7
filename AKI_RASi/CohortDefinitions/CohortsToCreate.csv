@@ -1,7 +1,0 @@
-atlasId,cohortId,cohortName,role,fileName,status
-1538,1538,Combined study population,studyPopulation,CohortDefinitions/1538_combined_study_population.json,draft
-1539,1539,Adult AKI hospitalization,componentPhenotype,PhenotypeDefinitions/1539_adult_aki_hospitalization.json,draft
-1540,1540,Preadmission ACE inhibitor or ARB use,componentPhenotype,PhenotypeDefinitions/1540_preadmission_acei_arb_use.json,draft
-1541,1541,Documented ACE inhibitor or ARB indication,componentPhenotype,PhenotypeDefinitions/1541_acei_arb_indication.json,draft
-1542,1542,Kidney recovery or worsening after AKI,outcome,CohortDefinitions/1542_kidney_recovery_or_worsening.json,draft
-1543,1543,RAS inhibitor treatment at discharge,targetComparator,CohortDefinitions/1543_rasi_at_discharge.json,draft
