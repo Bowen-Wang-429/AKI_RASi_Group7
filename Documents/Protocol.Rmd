@@ -52,6 +52,7 @@ params:
   version: 0.1.0
 subtitle: 'Version: `r params$version`'
 link-citations: yes
+always_allow_html: true
 csl: bmj.csl
 ---
 
@@ -65,6 +66,8 @@ options(knitr.kable.NA = "")
 options(knitr.table.format = function() {
   if (knitr::is_latex_output()) {
     "latex"
+  } else if (knitr::pandoc_to("gfm")) {
+    "pipe"
   } else if (knitr::is_html_output()) {
     "html"
   } else {
@@ -83,6 +86,9 @@ readTable <- function(text) {
 
 # Print a table consistently in HTML, PDF and Word output
 printTable <- function(df, caption = NULL, colNames = NA, label = NULL) {
+  if (knitr::pandoc_to("gfm")) {
+    return(kable(df, format = "pipe", caption = caption, col.names = colNames, label = label))
+  }
   tab <- kable(df, booktabs = TRUE, linesep = "", caption = caption,
                col.names = colNames, label = label)
   if (knitr::is_latex_output()) {
